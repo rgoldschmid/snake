@@ -1,6 +1,7 @@
 plugins {
     id 'java'
-    id "org.openjfx.javafxplugin" version "0.0.9"
+    id 'application'
+    id "org.openjfx.javafxplugin" version "0.1.0"
     id 'maven-publish'
 }
 
@@ -30,6 +31,10 @@ tasks.withType(JavaCompile) {
 }
 
 javafx {
-    version = "17"                  // JavaFX Version
+    version = "21.0.5"                  // JavaFX Version
     modules = [ "javafx.controls", "javafx.fxml", "javafx.media" ] // JavaFX modules. Add them to this array.
+}
+
+application {
+    mainClass = 'at.ac.fhcampuswien.snake.SnakeApp'
 }
