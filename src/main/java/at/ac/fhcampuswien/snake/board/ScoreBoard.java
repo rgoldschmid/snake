@@ -8,11 +8,14 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import static at.ac.fhcampuswien.snake.util.Constants.*;
 
 public class ScoreBoard {
     private final GraphicsContext gc;
+    private static final Logger LOG = LoggerFactory.getLogger(ScoreBoard.class);
 
     public ScoreBoard(Canvas scoreBoardCanvas) {
         this.gc = scoreBoardCanvas.getGraphicsContext2D();
@@ -25,7 +28,7 @@ public class ScoreBoard {
         gc.setTextBaseline(VPos.CENTER);
         this.gc.setFill(Color.WHITE);
         this.gc.setFont(Font.font("Courier", OBJECT_SIZE_MEDIUM));
-        this.gc.fillText("Score: " + score, SCOREBOARD_WIDTH - 7, SCOREBOARD_HEIGHT / 2);
+        this.gc.fillText("Score: " + score, (double) SCOREBOARD_WIDTH - 7, (double) SCOREBOARD_HEIGHT / 2);
     }
 
     public void drawCountdownTimer() {
@@ -37,7 +40,7 @@ public class ScoreBoard {
                 int finalI = i;
                 Platform.runLater(() -> {
                     this.gc.setFill(Color.web("4a148c"));
-                    this.gc.fillRect(0, 0, SCOREBOARD_WIDTH / 2, SCOREBOARD_HEIGHT);
+                    this.gc.fillRect(0, 0, (double) SCOREBOARD_WIDTH / 2, SCOREBOARD_HEIGHT);
                     if (finalI > 0) {
                         this.gc.setTextAlign(TextAlignment.LEFT);
                         this.gc.setTextBaseline(VPos.CENTER);
@@ -45,13 +48,14 @@ public class ScoreBoard {
                         this.gc.setFont(Font.font("Courier", OBJECT_SIZE_MEDIUM));
 
                         timerText.setText("Starting in: " + finalI);
-                        this.gc.fillText(timerText.getText(), 7, SCOREBOARD_HEIGHT / 2);
+                        this.gc.fillText(timerText.getText(), 7, (double) SCOREBOARD_HEIGHT / 2);
                     }
                 });
                 try {
                     Thread.sleep(1000);
                 } catch (InterruptedException e) {
-                    e.printStackTrace();
+                    Thread.currentThread().interrupt();
+                    LOG.error(e.getMessage());
                 }
             }
         });

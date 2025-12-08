@@ -33,7 +33,7 @@ import static at.ac.fhcampuswien.snake.util.Constants.*;
 
 public class GameBoard {
 
-    private final static Logger LOG = LoggerFactory.getLogger(GameBoard.class);
+    private static final Logger LOG = LoggerFactory.getLogger(GameBoard.class);
 
     private final GraphicsContext gc;
     /**
@@ -104,6 +104,9 @@ public class GameBoard {
      *
      * @param gameBoardCanvas Canvas to draw on
      */
+
+    Random randomNumber = new Random();
+
     public GameBoard(Canvas gameBoardCanvas, Difficulty difficulty) {
         this.gameBoardCanvas = gameBoardCanvas;
         this.gameBoardCanvas.requestFocus();
@@ -190,7 +193,7 @@ public class GameBoard {
         innerWall = generateRandomWall();
         regularFood = new Food(snake, innerWall, null, false, previousRegularFoodType);
         // range 5 - 10
-        foodsToEatUntilNextSpecialFood=(int) (5 + (Math.random() * 6));
+        foodsToEatUntilNextSpecialFood= randomNumber.nextInt(5, 11);
         drawGameBoard(gc);
         drawWalls(gc);
         drawSnake(gc);
@@ -204,14 +207,13 @@ public class GameBoard {
      * @return a wall with random position or null if the random generated length is 0
      */
     private Wall generateRandomWall() {
-        Random rand = new Random();
-        int wallLength = rand.nextInt(5);
+        int wallLength = randomNumber.nextInt(5);
         if (wallLength == 0) return null;
 
-        int randomX = getRandomWallPosition(rand, wallLength, true);
-        int randomY = getRandomWallPosition(rand, wallLength, false);
+        int randomX = getRandomWallPosition(randomNumber, wallLength, true);
+        int randomY = getRandomWallPosition(randomNumber, wallLength, false);
 
-        return new Wall(rand.nextBoolean(), randomX, randomY, wallLength);
+        return new Wall(randomNumber.nextBoolean(), randomX, randomY, wallLength);
     }
 
     /**
@@ -265,7 +267,7 @@ public class GameBoard {
                 } else {
                     gc.setFill(Color.web(GAMEBOARD_COLOR_DARK));
                 }
-                gc.fillRect(i * OBJECT_SIZE_MEDIUM, j * OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
+                gc.fillRect((double) i * OBJECT_SIZE_MEDIUM, (double) j * OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
             }
         }
     }
@@ -284,6 +286,8 @@ public class GameBoard {
             case RIGHT -> head = snakeHeadRight;
             case DOWN -> head = snakeHeadDown;
             case LEFT -> head = snakeHeadLeft;
+            default -> { // default
+            }
         }
 
         gc.drawImage(head, headPosition.getX(), headPosition.getY(), OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
@@ -326,7 +330,7 @@ public class GameBoard {
         //Bottom wall - we subtract 2*OBJECT_SIZE_MEDIUM from the Y position to make it visible inside the Gameboard area
         // and to account for the Menu bar
         for (int i = 0; i < GAME_BOARD_SIZE_MEDIUM; i += OBJECT_SIZE_MEDIUM) {
-            gc.drawImage(wallPattern, i, GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
+            gc.drawImage(wallPattern, i, (double) GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
         }
 
         //Left wall
@@ -336,7 +340,7 @@ public class GameBoard {
 
         //Right wall - we subtract OBJECT_SIZE_MEDIUM from the X position to make it visible inside the Gameboard area
         for (int i = 0; i < GAME_BOARD_SIZE_MEDIUM; i += OBJECT_SIZE_MEDIUM) {
-            gc.drawImage(wallPattern, GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM, i, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
+            gc.drawImage(wallPattern, (double) GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM, i, OBJECT_SIZE_MEDIUM, OBJECT_SIZE_MEDIUM);
         }
     }
 
@@ -354,62 +358,58 @@ public class GameBoard {
      * For example a button click or a key press.
      */
     private void initializeEvents() {
-        // Checkout https://www.w3schools.com/java/java_lambda.asp for more information about lambdas.
-        // Basically the event gets passed as a parameter and can be used inside the parentheses.
         gameBoardCanvas.setOnKeyPressed(event -> {
             switch (event.getCode()) {
-                case UP -> {
-                    if (!isGamePaused && snake.getDirection() != DOWN && snake.isPositionUpdated()) {
-                        snake.setDirection(UP);
-                        snake.setPositionUpdated(false);
-                    }
-                }
-                case DOWN -> {
-                    if (!isGamePaused && snake.getDirection() != UP && snake.isPositionUpdated()) {
-                        snake.setDirection(DOWN);
-                        snake.setPositionUpdated(false);
-                    }
-                }
-                case LEFT -> {
-                    if (!isGamePaused && snake.getDirection() != RIGHT && snake.isPositionUpdated()) {
-                        snake.setDirection(LEFT);
-                        snake.setPositionUpdated(false);
-                    }
-                }
-                case RIGHT -> {
-                    if (!isGamePaused && snake.getDirection() != LEFT && snake.isPositionUpdated()) {
-                        snake.setDirection(RIGHT);
-                        snake.setPositionUpdated(false);
-                    }
-                }
-                case P -> {
-                    if (snake.isAlive()) isGamePaused = !isGamePaused;
-                }
-                case ESCAPE -> {
-                    if (snake.isAlive()) {
-                        isGamePaused = true;
-
-                        Alert alert = new Alert(Alert.AlertType.WARNING, """
-                                If you return to the Start-Screen while playing the game,
-                                you will lose all points.
-                                Do you really want to return to the Start-Screen?""", ButtonType.YES, ButtonType.NO);
-                        alert.showAndWait();
-
-                        if (alert.getResult() == ButtonType.YES) {
-                            this.stopAnimation();
-
-                            try {
-                                StateManager.switchToStartView();
-                            } catch (IOException e) {
-                                throw new RuntimeException(e);
-                            }
-                        }
-
-                        this.isGamePaused = false;
-                    }
+                case UP -> handleDirectionKey(UP, DOWN);
+                case DOWN -> handleDirectionKey(DOWN, UP);
+                case LEFT -> handleDirectionKey(LEFT, RIGHT);
+                case RIGHT -> handleDirectionKey(RIGHT, LEFT);
+                case P -> handlePauseKey();
+                case ESCAPE -> handleEscapeKey();
+                default -> { // default
                 }
             }
         });
+    }
+
+    private void handleDirectionKey(Direction newDirection, Direction oppositeDirection) {
+        if (!isGamePaused
+                && snake.getDirection() != oppositeDirection
+                && snake.isPositionUpdated()) {
+            snake.setDirection(newDirection);
+            snake.setPositionUpdated(false);
+        }
+    }
+
+    private void handlePauseKey() {
+        if (snake.isAlive()) {
+            isGamePaused = !isGamePaused;
+        }
+    }
+
+    private void handleEscapeKey() {
+        if (!snake.isAlive()) {
+            return;
+        }
+
+        isGamePaused = true;
+        Alert alert = new Alert(Alert.AlertType.WARNING, """
+            If you return to the Start-Screen while playing the game,
+            you will lose all points.
+            Do you really want to return to the Start-Screen?""",
+                ButtonType.YES, ButtonType.NO);
+        alert.showAndWait();
+
+        if (alert.getResult() == ButtonType.YES) {
+            this.stopAnimation();
+            try {
+                StateManager.switchToStartView();
+            } catch (IOException e) {
+                LOG.error("Error while switching to Start-Screen: ", e);
+            }
+        }
+
+        this.isGamePaused = false;
     }
 
     /**
@@ -443,76 +443,107 @@ public class GameBoard {
      */
     private void refreshGameBoard() {
         if (isGamePaused) {
-            this.gc.setFill(Color.WHITE);
-            this.gc.fillRect(OBJECT_SIZE_MEDIUM * 0.3, GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM * 0.9, OBJECT_SIZE_MEDIUM * 2.7, OBJECT_SIZE_MEDIUM * 0.8);
-            this.gc.setFont(new Font(OBJECT_SIZE_MEDIUM * 0.6));
-            this.gc.setFill(Color.BLACK);
-            this.gc.fillText("Paused!", OBJECT_SIZE_MEDIUM * 0.6, GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM * 0.3, GAME_BOARD_SIZE_MEDIUM);
+            drawPauseOverlay();
+            return;
+        }
+        Platform.runLater(this::updateAndRenderFrameSafely);
+    }
+
+    private void drawPauseOverlay() {
+        this.gc.setFill(Color.WHITE);
+        this.gc.fillRect(
+                OBJECT_SIZE_MEDIUM * 0.3,
+                GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM * 0.9,
+                OBJECT_SIZE_MEDIUM * 2.7,
+                OBJECT_SIZE_MEDIUM * 0.8
+        );
+        this.gc.setFont(new Font(OBJECT_SIZE_MEDIUM * 0.6));
+        this.gc.setFill(Color.BLACK);
+        this.gc.fillText(
+                "Paused!",
+                OBJECT_SIZE_MEDIUM * 0.6,
+                GAME_BOARD_SIZE_MEDIUM - OBJECT_SIZE_MEDIUM * 0.3,
+                GAME_BOARD_SIZE_MEDIUM
+        );
+    }
+
+    private void updateAndRenderFrameSafely() {
+        try {
+            updateAndRenderFrame();
+        } catch (Exception ex) {
+            LOG.error("Error while updating and rendering frame: ", ex);
+        }
+    }
+
+    private void updateAndRenderFrame() {
+        snake.updateSnakePosition();
+        snake.checkForCollisions(innerWall);
+        if (!snake.isAlive()) {
+            endCurrentGame();
             return;
         }
 
-        Platform.runLater(() -> {
-            try {
-                snake.updateSnakePosition();
-                snake.checkForCollisions(innerWall);
-                if (snake.isAlive()) {
-                    // If the snake ate the food with the last "movement" a new food element gets created.
-                    if (regularFood == null) {
-                            regularFood = new Food(snake, innerWall, null, false, previousRegularFoodType);
-                            previousRegularFoodType = regularFood.getFoodType();
-                        }
-                    if (foodsToEatUntilNextSpecialFood == foodsEatenSinceLastSpecialFood && specialFood == null){
-                            specialFood = new Food(snake, innerWall, regularFood, true, previousSpecialFoodType);
-                            previousSpecialFoodType = specialFood.getFoodType();
-                    }
-                    gc.clearRect(0, 0, gameBoardCanvas.getWidth(), gameBoardCanvas.getHeight());
-                    drawGameBoard(gc);
-                    drawWalls(gc);
-                    drawSnake(gc);
+        ensureRegularFoodExists();
+        ensureSpecialFoodExists();
+        gc.clearRect(0, 0, gameBoardCanvas.getWidth(), gameBoardCanvas.getHeight());
+        drawGameBoard(gc);
+        drawWalls(gc);
+        drawSnake(gc);
+        handleRegularFoodInteraction();
+        handleSpecialFoodInteraction();
+    }
 
-                /*
-                  If the Snake Head moved onto the Food Element, the snake gets longer [via Snake.eats()]
-                  If that happens, we don't want the food to be printed.
-                  food gets assigned "null", because the next food element should not be created before the Snake has moved
-                  one more time.
-                       This could otherwise lead to the scenario, where the food randomly gets spawned to location, which the snake
-                       would move onto next.
-                           Which would mean, that the food is never shown, but the snake would appear to get longer for no reason.
-                 */
-                    if (checkIfSnakeHeadIsOnFood(regularFood)) {
-                        snake.eats(regularFood);
-                        score += regularFood.getScoreValue();
-                        foodsEatenSinceLastSpecialFood++;
-                        StateManager.getScoreBoard().drawScoreBoard(this.getScore());
-                        regularFood = null;
-                    } else drawFood(gc, regularFood);
-                    if (specialFood!=null) {
-                        if (checkIfSnakeHeadIsOnFood(specialFood)) {
-                            snake.eats(specialFood);
-                            score += specialFood.getScoreValue();
-                            StateManager.getScoreBoard().drawScoreBoard(this.getScore());
-                            resetSpecialFoodConditions();
-                        } else {
-                            specialFood.decreaseSpecialFoodTimeToLive();
-                            if(specialFood.getSpecialFoodTimeToLive()==0){
-                                resetSpecialFoodConditions();
-                            }
-                            else drawFood(gc, specialFood);
-                        }
-                    }
-                } else {
-                    endCurrentGame();
-                }
-            } catch (Exception ex) {
-                ex.printStackTrace();
-            }
-        });
+    private void ensureRegularFoodExists() {
+        if (regularFood == null) {
+            regularFood = new Food(snake, innerWall, null, false, previousRegularFoodType);
+            previousRegularFoodType = regularFood.getFoodType();
+        }
+    }
+
+    private void ensureSpecialFoodExists() {
+        if (foodsToEatUntilNextSpecialFood == foodsEatenSinceLastSpecialFood && specialFood == null) {
+            specialFood = new Food(snake, innerWall, regularFood, true, previousSpecialFoodType);
+            previousSpecialFoodType = specialFood.getFoodType();
+        }
+    }
+
+    private void handleRegularFoodInteraction() {
+        if (checkIfSnakeHeadIsOnFood(regularFood)) {
+            snake.eats(regularFood);
+            score += regularFood.getScoreValue();
+            foodsEatenSinceLastSpecialFood++;
+            StateManager.getScoreBoard().drawScoreBoard(this.getScore());
+            regularFood = null;
+        } else {
+            drawFood(gc, regularFood);
+        }
+    }
+
+    private void handleSpecialFoodInteraction() {
+        if (specialFood == null) {
+            return;
+        }
+
+        if (checkIfSnakeHeadIsOnFood(specialFood)) {
+            snake.eats(specialFood);
+            score += specialFood.getScoreValue();
+            StateManager.getScoreBoard().drawScoreBoard(this.getScore());
+            resetSpecialFoodConditions();
+            return;
+        }
+
+        specialFood.decreaseSpecialFoodTimeToLive();
+        if (specialFood.getSpecialFoodTimeToLive() == 0) {
+            resetSpecialFoodConditions();
+        } else {
+            drawFood(gc, specialFood);
+        }
     }
 
     private void resetSpecialFoodConditions(){
         specialFood = null;
         foodsEatenSinceLastSpecialFood=0;
-        foodsToEatUntilNextSpecialFood=(int)(3 + (Math.random() * 4));
+        foodsToEatUntilNextSpecialFood= randomNumber.nextInt(3, 7);
     }
 
 }

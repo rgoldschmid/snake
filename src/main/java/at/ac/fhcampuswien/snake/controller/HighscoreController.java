@@ -10,8 +10,8 @@ import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
 public class HighscoreController {
-
-    public ImageView logo;
+    @FXML
+    private final ImageView logo = new ImageView();
 
     @FXML
     private Label textBox;
@@ -22,8 +22,8 @@ public class HighscoreController {
     protected Stage stage = null;
 
     public void initialize () {
-        Image logo = new Image("graphics/snake_logo.jpg");
-        this.logo.setImage(logo);
+        Image newLogo = new Image("graphics/snake_logo.jpg");
+        this.logo.setImage(newLogo);
         this.logo.setPreserveRatio(true);
         this.logo.setSmooth(true);
         this.textBox.setText("Highscores");

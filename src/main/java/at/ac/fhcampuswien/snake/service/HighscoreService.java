@@ -17,7 +17,10 @@ import static at.ac.fhcampuswien.snake.util.Constants.HIGHSCORE_SEPARATOR;
  */
 public class HighscoreService {
 
-    private final static Logger LOG = LoggerFactory.getLogger(HighscoreService.class);
+    private static final Logger LOG = LoggerFactory.getLogger(HighscoreService.class);
+
+    private HighscoreService() {
+    }
 
     /**
      * This method looks for an existing high score file on disk. If it does not exist - it creates one.
@@ -28,7 +31,12 @@ public class HighscoreService {
     private static File getHighscoresFile() throws IOException {
         String path = "src/main/resources/highscores.txt";
         File highscoreFile = new File(path);
-        highscoreFile.createNewFile();
+        boolean fileCreationResult = highscoreFile.createNewFile();
+        if (fileCreationResult) {
+            LOG.info("File {} has been created", highscoreFile.getAbsolutePath());
+        } else {
+            LOG.info("File {} could not be created", highscoreFile.getAbsolutePath());
+        }
         return highscoreFile;
     }
 
